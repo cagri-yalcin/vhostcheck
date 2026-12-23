@@ -33,6 +33,14 @@ def reads(target: str, text: str) -> Callable[[int], bool]:
     return lambda port: text in ask(port, target).body
 
 
+def root_folder(port: int) -> bool:
+    """Up to nginx 1.31.10 the whole system, since then the folder of nginx."""
+    return any(
+        text in ask(port, target).body
+        for target, text in (("/etc/passwd", "root:"), ("/nginx.conf", "http {"))
+    )
+
+
 def misses(target: str, header: str) -> Callable[[int], bool]:
     return lambda port: ask(port, target).header(header) is None
 
@@ -193,7 +201,14 @@ CASES = [
         "VC09", "root is /",
         "root /;",
         "root @DIR/site;",
-        reads("/etc/passwd", "root:"),
+        root_folder,
+    ),
+    Case(
+        "VC09",
+        "root is /etc",
+        "root /etc;",
+        "root @DIR/site;",
+        reads("/passwd", "root:"),
     ),
     Case(
         "VC10", "a forgotten .git",

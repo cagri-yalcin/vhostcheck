@@ -18,6 +18,7 @@ def codes(tmp_path: Path, server: str, http: str = "server_tokens off;") -> set[
 
 @pytest.mark.parametrize("server", [
     "location /a { alias /srv/a; }",  # neither has a slash
+    "location $is_bot { alias /srv/a/; } return 200;",  # a condition, since nginx 1.31.5
     r"location ~ ^/a/(\w+)$ { alias /srv/a/; }",
     "add_header X-Frame-Options DENY always; location / { return 200; }",
     "add_header X-Frame-Options DENY always; "

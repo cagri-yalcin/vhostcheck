@@ -56,7 +56,7 @@ file and line, says why it matters and how to repair it.
 
 ## How the claims are checked
 
-**Rules.** [`tests/cases.py`](tests/cases.py) holds 25 pairs: a configuration with the hole and the
+**Rules.** [`tests/cases.py`](tests/cases.py) holds 26 pairs: a configuration with the hole and the
 same one repaired. For each pair a test starts nginx twice and *uses* the hole: it reads the file
 outside the folder, plants the cookie, reaches the inner server. The test passes only if
 
@@ -69,6 +69,11 @@ This changed the tool. `rewrite ^/(.*)$ https://…/$1` looks as dangerous as `$
 that group again, so it is not reported. `[^/]*` in a location is dangerous, because it matches a
 line break and `.*` does not.
 
+The newest nginx taught it something as well. The test for `root /` failed on 1.31.11: with
+[a change that first came in that version](https://github.com/nginx/nginx/commit/69b110d) that line no longer means
+the whole system. It means the folder of nginx itself, `/etc/nginx` in most packages, so the
+configuration is handed out instead of `/etc/passwd`. The hole moved; it did not close.
+
 **Parser.** 400 random words, full of quotes and backslashes, are given to nginx, which answers with
 what it read; the parser has to read the same. The trees of 1,000 random files and of all pairs are
 compared with [crossplane](https://github.com/nginxinc/crossplane).
@@ -80,7 +85,7 @@ compared with [crossplane](https://github.com/nginxinc/crossplane).
 
 ```bash
 pip install -e ".[dev]"   # and an nginx
-pytest                    # 108 tests; two need nginx 1.29.3 or newer
+pytest                    # 111 tests; two need nginx 1.29.3 or newer
 ```
 
 CI runs them with the nginx of Ubuntu and with the newest one from nginx.org.
@@ -89,9 +94,9 @@ CI runs them with the nginx of Ubuntu and with the newest one from nginx.org.
 
 [gixy](https://github.com/yandex/gixy), today continued as
 [gixy-ng](https://github.com/dvershinin/gixy), is older and knows many more rules. Use it as well.
-I ran gixy-ng 0.2.71 on the 25 pairs: it tells weak from repaired in 18 of them. Not told apart
+I ran gixy-ng 0.2.71 on the 26 pairs: it tells weak from repaired in 18 of them. Not told apart
 were a CORS header that repeats every origin, a lock that another location goes around, hidden files,
-folder listings, headers without `always`, TLS 1.0 (reported in both, for another reason) and a
+folder listings, `root /etc`, headers without `always`, TLS 1.0 (reported in both, for another reason) and a
 named group (reported in both). The pairs are mine, so this measures the overlap, not which tool is better.
 
 ## What it does not do

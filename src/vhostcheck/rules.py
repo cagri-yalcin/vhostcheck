@@ -135,7 +135,7 @@ SECURITY_HEADERS = {
 def alias_traversal(config: Config) -> Iterator[Finding]:
     for location in all_of(config, "location"):
         kind, path = modifier(location)
-        if kind not in ("", "^~") or path.endswith("/") or path.startswith("@"):
+        if kind not in ("", "^~") or path.endswith("/") or path[:1] in ("@", "$"):
             continue
         for alias in location.children("alias"):
             if alias.args and alias.args[0].endswith("/"):
@@ -397,7 +397,7 @@ def bypassed_lock(config: Config) -> Iterator[Finding]:
         patterns = [x for x in locations if modifier(x)[0] in ("~", "~*")]
         for locked in locations:
             kind, path = modifier(locked)
-            if kind != "" or path == "/" or path.startswith("@") or not restricts(locked):
+            if kind != "" or path == "/" or path[:1] in ("@", "$") or not restricts(locked):
                 continue
             for number, open_one in enumerate(patterns):
                 name = _reaches(patterns[: number + 1], path)
@@ -430,7 +430,8 @@ def _matches(location: Directive, path: str) -> bool:
 
 @rule(
     "VC09", "The whole folder of the system is the website",
-    "Everything the nginx user may read can be asked for by name, configuration included.",
+    "Everything the nginx user may read can be asked for by name, configuration included. "
+    "(With nginx 1.31.11 or newer, root / means the folder of nginx itself, often /etc/nginx.)",
 )  # fmt: skip
 def root_too_high(config: Config) -> Iterator[Finding]:
     system = r"/|/(etc|home|root|var|usr|opt|srv|proc|sys)/?|/etc/.*"
