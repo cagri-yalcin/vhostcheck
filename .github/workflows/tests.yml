@@ -50,7 +50,7 @@ jobs:
           nginx -v
         shell: bash
       - run: python -m pip install -e ".[dev]"
-      - run: python -m pytest -v -rs | tee result.txt
+      - run: python -m pytest -vv | tee result.txt
         shell: bash
       - name: the merge tests must have run
         run: grep -q "test_merge_keeps_the_headers.*PASSED" result.txt
